@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Sílabo Invaders – LCM UPC</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:#040410;color:#ddeeff;font-family:'Courier New',monospace;overflow-x:hidden;min-height:100vh;}
+#root{display:flex;flex-direction:column;align-items:center;padding:6px;min-height:100vh;}
+h1{font-size:clamp(14px,4vw,20px);color:#00ff88;letter-spacing:3px;text-align:center;margin-bottom:2px;}
+.sub{font-size:9px;color:#1e3a5a;text-align:center;margin-bottom:8px;}
+.layout{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%;}
+.gcol{display:flex;flex-direction:column;align-items:center;}
+canvas{display:block;border:2px solid #0c2238;border-radius:4px;touch-action:none;max-width:100%;}
+.pad{display:flex;justify-content:space-between;align-items:center;padding-top:8px;gap:6px;width:100%;}
+.pb{background:#060e1c;color:#00ff88;border:2px solid #0b1e30;border-radius:10px;flex:1;height:64px;font-size:22px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;}
+.fb{background:#10040a;border:2px solid #300810;flex:2;font-size:14px;font-family:monospace;}
+.side{display:flex;flex-direction:column;gap:8px;width:210px;min-width:190px;}
+.card{background:#070718;border:1px solid #131e34;border-radius:6px;padding:9px;}
+.card-t{font-size:10px;color:#1e4a99;font-weight:bold;letter-spacing:1px;margin-bottom:7px;padding-bottom:4px;border-bottom:1px solid #0c1424;}
+.overlay{position:absolute;inset:0;background:rgba(2,2,14,0.93);display:flex;align-items:center;justify-content:center;border-radius:4px;}
+.ov-box{text-align:center;padding:14px 16px;max-width:290px;}
+.ov-em{font-size:42px;margin-bottom:8px;}
+.ov-title{font-size:17px;font-weight:bold;letter-spacing:2px;margin-bottom:10px;}
+.ov-text{font-size:11px;color:#778899;line-height:1.6;margin-bottom:12px;}
+.ov-score{font-size:26px;color:#ffdd00;font-weight:bold;margin-bottom:12px;}
+.btn{background:#00ff88;color:#000;border:none;padding:11px 0;font-size:13px;font-family:monospace;font-weight:bold;cursor:pointer;border-radius:4px;width:190px;display:block;margin:0 auto 8px;}
+.btn2{background:transparent;color:#00ff88;border:1px solid #00aa55;padding:9px 0;font-size:12px;font-family:monospace;cursor:pointer;border-radius:4px;width:190px;display:block;margin:0 auto 4px;}
+.wrap{position:relative;display:inline-block;}
+@media(max-width:580px){.side{width:100%;max-width:360px;flex-direction:row;flex-wrap:wrap;}.card{flex:1;min-width:150px;}}
+</style>
+</head>
+<body>
+<div id="root">
+<h1>🎓 SÍLABO INVADERS</h1>
+<p class="sub">UPC · Laboratorio de Ciencias del Movimiento · Defensa del Sílabo</p>
+<div class="layout">
+  <div class="gcol">
+    <div class="wrap" id="wrap">
+      <canvas id="cv"></canvas>
+      <div class="overlay" id="ov"></div>
+    </div>
+    <div class="pad" id="pad" style="display:none;">
+      <button class="pb" id="btnL">◀</button>
+      <button class="pb fb" id="btnF">🔥 FUEGO</button>
+      <button class="pb" id="btnR">▶</button>
+    </div>
+  </div>
+  <div class="side" id="side">
+    <div class="card">
+      <div class="card-t">📋 MISIÓN ACTUAL</div>
+      <div id="sname" style="color:#00ff88;font-weight:bold;font-size:12px;margin-bottom:4px;"></div>
+      <div id="smis" style="color:#8899bb;font-size:10px;line-height:1.6;margin-bottom:5px;"></div>
+      <div id="sene" style="font-size:10px;color:#445566;"></div>
+    </div>
+    <div class="card">
+      <div class="card-t">📊 ESTADO</div>
+      <div id="estat"></div>
+    </div>
+    <div class="card">
+      <div class="card-t">🏆 RÉCORDS</div>
+      <div id="recs"></div>
+    </div>
+    <div class="card">
+      <div class="card-t">🎮 CONTROLES</div>
+      <div style="font-size:10px;color:#2a3a55;line-height:1.8;">⬅ ➡ / A D · Mover<br>Espacio / ↑ · Disparar<br>📱 Botones táctiles abajo</div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+const STAGES=[
+  {name:"La Sumilla",mission:"Elimina las Ambigüedades antes que lleguen al coordinador académico",enemy:"Ambigüedad",em:"❓",rows:3,cols:6,spd:0.8,rate:90},
+  {name:"Competencias UPC",mission:"Destruye los Verbos No-Bloom. Los objetivos deben ser medibles!",enemy:"Verbo No-Bloom",em:"📝",rows:3,cols:7,spd:1.1,rate:70},
+  {name:"Unidades Didácticas",mission:"Aniquila las Semanas Mal Contadas. UPC tiene 17 semanas!",enemy:"Semana Perdida",em:"📅",rows:4,cols:6,spd:1.4,rate:55},
+  {name:"Sistema de Evaluación",mission:"Elimina los Pesos Incorrectos. Los porcentajes deben sumar 100!",enemy:"Peso Incorrecto",em:"⚖️",rows:4,cols:7,spd:1.8,rate:45},
+  {name:"Bibliografía APA",mission:"ALERTA ROJA! El Director llega en 5 minutos. Citas perfectas!",enemy:"Cita Incompleta",em:"📚",rows:4,cols:8,spd:2.2,rate:35},
+];
+const HITS=["Coordinador: Esto cumple el Formato UPC?","SAES: observacion #1 de 15","El Director pasara revision manana","Inconsistencia curricular detectada","El Jefe de Practicas tiene 8 dudas mas"];
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+const ov=document.getElementById('ov');
+const pad=document.getElementById('pad');
+let W=340,H=460,scale=1;
+function resize(){
+  const maxW=Math.min(window.innerWidth-16,360);
+  scale=maxW/340;
+  cv.width=Math.round(W*scale);
+  cv.height=Math.round(H*scale);
+  cv.style.width=cv.width+'px';
+  cv.style.height=cv.height+'px';
+  if(pad.style.display!=='none') pad.style.width=cv.style.width;
+}
+resize();
+window.addEventListener('resize',resize);
+let G=null,raf=null,screen='menu';
+const K={L:false,R:false,F:false};
+let recs=[];
+try{recs=JSON.parse(localStorage.getItem('sbi4')||'[]');}catch(e){}
+function addRec(score,si){
+  recs.push({score,si,d:new Date().toLocaleDateString('es-PE')});
+  recs.sort((a,b)=>b.score-a.score);
+  recs=recs.slice(0,5);
+  try{localStorage.setItem('sbi4',JSON.stringify(recs));}catch(e){}
+  renderRecs();
+}
+function mkGame(si,score,lives){
+  score=score||0;lives=lives||3;
+  const s=STAGES[si];
+  const ew=Math.floor((W-28)/s.cols);
+  const enemies=[];
+  for(let r=0;r<s.rows;r++)
+    for(let c=0;c<s.cols;c++)
+      enemies.push({x:14+c*ew+2,y:50+r*42,w:ew-6,h:30,alive:true});
+  return{si,s,score,lives,px:W/2-20,py:H-52,pw:40,ph:26,buls:[],ebuls:[],enemies,dir:1,frame:0,mt:0,st:0,est:0,over:false,msg:'',msgT:0};
+}
+function setScreen(s){
+  screen=s;
+  if(s==='playing'){
+    ov.style.display='none';
+    pad.style.display='flex';
+    pad.style.width=cv.style.width;
+  } else {
+    ov.style.display='flex';
+    pad.style.display='none';
+  }
+  if(s==='menu') renderMenu();
+  else if(s==='over') renderOver();
+  else if(s==='win') renderWin();
+}
+function startGame(){
+  if(raf) cancelAnimationFrame(raf);
+  G=mkGame(0);
+  setScreen('playing');
+  renderSide();
+  loop();
+}
+function loop(){
+  if(!G||G.over) return;
+  G.frame++;
+  const g=G;
+  if(K.L&&g.px>0) g.px=Math.max(0,g.px-5);
+  if(K.R&&g.px<W-g.pw) g.px=Math.min(W-g.pw,g.px+5);
+  g.st++;
+  if(K.F&&g.st>13){g.st=0;g.buls.push({x:g.px+g.pw/2-2,y:g.py-2,w:4,h:10});}
+  g.buls=g.buls.filter(function(b){b.y-=9;return b.y>-20;});
+  g.ebuls=g.ebuls.filter(function(b){b.y+=5;return b.y<H+20;});
+  const alive=g.enemies.filter(function(e){return e.alive;});
+  if(alive.length===0){
+    const ns=g.si+1;
+    if(ns>=STAGES.length){addRec(g.score,g.si);setScreen('win');return;}
+    G=mkGame(ns,g.score,g.lives);
+    G.msg='Stage '+(ns+1)+': '+STAGES[ns].name;G.msgT=150;
+    renderSide();raf=requestAnimationFrame(loop);return;
+  }
+  const interval=Math.max(4,28-Math.floor((g.s.rows*g.s.cols-alive.length)*0.5));
+  if(++g.mt>=interval){
+    g.mt=0;let wall=false;
+    alive.forEach(function(e){e.x+=g.s.spd*g.dir;if(e.x<=2||e.x+e.w>=W-2)wall=true;});
+    if(wall){g.dir*=-1;alive.forEach(function(e){e.y+=16;});}
+  }
+  if(++g.est>=g.s.rate){
+    g.est=0;const sh=alive[Math.floor(Math.random()*alive.length)];
+    g.ebuls.push({x:sh.x+sh.w/2-2,y:sh.y+sh.h+2,w:4,h:8});
+  }
+  g.buls.forEach(function(b){
+    g.enemies.forEach(function(e){
+      if(!e.alive||b.y<-10)return;
+      if(b.x<e.x+e.w&&b.x+b.w>e.x&&b.y<e.y+e.h&&b.y+b.h>e.y){
+        e.alive=false;b.y=-999;g.score+=10*(g.si+1);renderSide();
+      }
+    });
+  });
+  g.ebuls.forEach(function(b){
+    if(b.x<g.px+g.pw&&b.x+b.w>g.px&&b.y<g.py+g.ph&&b.y+b.h>g.py){
+      b.y=H+99;g.lives--;
+      g.msg=HITS[Math.floor(Math.random()*HITS.length)];g.msgT=120;
+      renderSide();
+      if(g.lives<=0){g.over=true;addRec(g.score,g.si);setScreen('over');return;}
+    }
+  });
+  if(!g.over){
+    alive.forEach(function(e){
+      if(e.y+e.h>=g.py&&!g.over){
+        g.over=true;addRec(g.score,g.si);
+        g.msg="Los errores invadieron el silabo!";g.msgT=60;
+        setTimeout(function(){setScreen('over');},1000);
+      }
+    });
+  }
+  if(g.msgT>0) g.msgT--;else g.msg='';
+  draw();
+  if(!g.over) raf=requestAnimationFrame(loop);
+}
+function draw(){
+  const g=G;if(!g)return;
+  ctx.save();ctx.scale(scale,scale);
+  ctx.fillStyle='#040412';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(200,220,255,0.12)';
+  for(var i=0;i<60;i++) ctx.fillRect((i*181+17)%W,(i*109+11)%H,1,1);
+  ctx.font='22px serif';
+  g.enemies.forEach(function(e){if(e.alive) ctx.fillText(g.s.em,e.x,e.y+e.h-2);});
+  var px=g.px,py=g.py,pw=g.pw,ph=g.ph;
+  ctx.fillStyle='#00ff88';
+  ctx.beginPath();ctx.moveTo(px+pw/2,py);ctx.lineTo(px+pw,py+ph);ctx.lineTo(px,py+ph);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#00ccff';
+  ctx.beginPath();ctx.arc(px+pw/2,py+ph*0.55,5,0,Math.PI*2);ctx.fill();
+  if(g.frame%6<3){ctx.fillStyle='#ff7700';ctx.fillRect(px+pw/2-3,py+ph+1,6,5);}
+  ctx.fillStyle='#ffffaa';
+  g.buls.forEach(function(b){ctx.fillRect(b.x,b.y,b.w,b.h);});
+  ctx.fillStyle='#ff3344';
+  g.ebuls.forEach(function(b){ctx.fillRect(b.x,b.y,b.w,b.h);});
+  ctx.fillStyle='#020d07';ctx.fillRect(0,H-18,W,18);
+  ctx.fillStyle='#009944';ctx.font='9px monospace';
+  var hearts='';for(var h=0;h<Math.max(0,g.lives);h++) hearts+='♥';
+  ctx.fillText('Stage '+(g.si+1)+': '+g.s.name+'  ·  '+g.score+' pts  ·  '+hearts,5,H-5);
+  if(g.msg){
+    ctx.fillStyle='rgba(150,10,15,0.95)';
+    ctx.font='9px monospace';
+    var tw=ctx.measureText(g.msg).width;
+    ctx.fillRect(W/2-tw/2-8,H-90,tw+16,22);
+    ctx.fillStyle='#fff';
+    ctx.fillText(g.msg,W/2-tw/2,H-73);
+  }
+  ctx.restore();
+}
+function renderSide(){
+  if(!G)return;
+  const s=STAGES[G.si];
+  document.getElementById('sname').textContent=s.name;
+  document.getElementById('smis').textContent=s.mission;
+  document.getElementById('sene').innerHTML='Enemigo: <span style="color:#ff8844">'+s.em+' '+s.enemy+'</span>';
+  var hearts='';for(var h=0;h<Math.max(0,G.lives);h++) hearts+='❤️';
+  document.getElementById('estat').innerHTML=
+    '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#5566aa">Puntos</span><span style="color:#ffdd44">'+G.score+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#5566aa">Vidas</span><span style="color:#ff9999">'+(hearts||'—')+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#5566aa">Stage</span><span style="color:#88aaff">'+(G.si+1)+'/'+STAGES.length+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#5566aa">Pts/enemigo</span><span style="color:#44ffaa">'+(10*(G.si+1))+'</span></div>';
+  renderRecs();
+}
+function renderRecs(){
+  const el=document.getElementById('recs');
+  if(!recs.length){el.innerHTML='<div style="color:#2a3a4a;font-size:11px;text-align:center;padding:6px 0">Se el primero!</div>';return;}
+  el.innerHTML=recs.map(function(r,i){
+    return '<div style="display:flex;gap:5px;font-size:11px;margin-bottom:3px;padding-bottom:3px;border-bottom:1px solid #0c1520;">'+
+      '<span style="color:#ffdd00;width:22px">#'+(i+1)+'</span>'+
+      '<span style="color:#00ff88;flex:1">'+r.score+' pts</span>'+
+      '<span style="color:#3a4d5a;font-size:10px">S'+(r.si+1)+'·'+r.d+'</span></div>';
+  }).join('');
+}
+function renderMenu(){
+  ov.innerHTML='<div class="ov-box"><div class="ov-em">🎓</div><div class="ov-title" style="color:#00ff88">SILABO INVADERS</div><div class="ov-text">El silabo UPC necesita transformacion urgente.<br>Errores, el coordinador y el Director te atacan.<br>Puedes salvarlo antes que llegue el decanato?</div></div>';
+  var b=document.createElement('button');b.className='btn';b.textContent='INICIAR MISION';b.onclick=startGame;
+  ov.querySelector('.ov-box').appendChild(b);
+}
+function renderOver(){
+  ov.innerHTML='<div class="ov-box"><div class="ov-em">💀</div><div class="ov-title" style="color:#ff4444">SILABO RECHAZADO</div><div class="ov-text">El coordinador rechazo el silabo.<br>Llegaste al Stage '+(G?G.si+1:1)+'.</div><div class="ov-score">'+(G?G.score:0)+' pts</div></div>';
+  var box=ov.querySelector('.ov-box');
+  var b1=document.createElement('button');b1.className='btn';b1.textContent='REINTENTAR';b1.onclick=startGame;box.appendChild(b1);
+  var b2=document.createElement('button');b2.className='btn2';b2.textContent='MENU';b2.onclick=function(){setScreen('menu');};box.appendChild(b2);
+}
+function renderWin(){
+  ov.innerHTML='<div class="ov-box"><div class="ov-em">🏆</div><div class="ov-title" style="color:#00ff88">SILABO APROBADO!</div><div class="ov-text">El Director firmo con honores.<br>El RENACYT te felicita, docente!</div><div class="ov-score">'+(G?G.score:0)+' pts</div></div>';
+  var box=ov.querySelector('.ov-box');
+  var b1=document.createElement('button');b1.className='btn';b1.textContent='NUEVA PARTIDA';b1.onclick=startGame;box.appendChild(b1);
+  var b2=document.createElement('button');b2.className='btn2';b2.textContent='MENU';b2.onclick=function(){setScreen('menu');};box.appendChild(b2);
+}
+window.addEventListener('keydown',function(e){
+  if(e.key==='ArrowLeft'||e.key==='a') K.L=true;
+  if(e.key==='ArrowRight'||e.key==='d') K.R=true;
+  if(e.key===' '||e.key==='ArrowUp'){K.F=true;e.preventDefault();}
+});
+window.addEventListener('keyup',function(e){
+  if(e.key==='ArrowLeft'||e.key==='a') K.L=false;
+  if(e.key==='ArrowRight'||e.key==='d') K.R=false;
+  if(e.key===' '||e.key==='ArrowUp') K.F=false;
+});
+function addTouch(id,key){
+  var el=document.getElementById(id);
+  var on=function(e){e.preventDefault();K[key]=true;};
+  var off=function(e){e.preventDefault();K[key]=false;};
+  el.addEventListener('touchstart',on,{passive:false});
+  el.addEventListener('touchend',off,{passive:false});
+  el.addEventListener('touchcancel',off,{passive:false});
+  el.addEventListener('mousedown',on);
+  el.addEventListener('mouseup',off);
+  el.addEventListener('mouseleave',off);
+}
+addTouch('btnL','L');addTouch('btnR','R');addTouch('btnF','F');
+G=mkGame(0);renderSide();G=null;
+renderRecs();
+setScreen('menu');
+</script>
+</body>
+</html>
